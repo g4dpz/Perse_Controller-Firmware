@@ -3,7 +3,9 @@
 #include "Util/stdafx.h"
 #include "Comm.h"
 #include "PairService.h"
+#ifdef CTRL_TYPE_MISSIONCTRL
 #include "Devices/Encoders.h"
+#endif
 #include "Util/Services.h"
 #include "geometric.hpp"
 

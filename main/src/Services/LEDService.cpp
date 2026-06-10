@@ -1,6 +1,8 @@
 #include "LEDService.h"
 #include <esp_log.h>
+#ifdef CTRL_TYPE_MISSIONCTRL
 #include "Devices/SingleExpanderLED.h"
+#endif
 #include "Devices/SinglePwmLED.h"
 #include "Util/LEDBlinkFunction.h"
 #include "Util/LEDBreatheFunction.h"

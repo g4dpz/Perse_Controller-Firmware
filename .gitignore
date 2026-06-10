@@ -3,9 +3,13 @@
 cmake-build-debug
 build
 
+# PlatformIO build artifacts
+.pio/
+
 sdkconfig*
 !sdkconfig.basic
 !sdkconfig.missionctrl
+!sdkconfig.defaults
 
 spiffs.bin
 dependencies.lock

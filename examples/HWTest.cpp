@@ -1,16 +1,21 @@
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
 #include "Devices/Input.h"
-#include "Devices/Encoders.h"
 #include "Util/Events.h"
-#include "Devices/LEDController.h"
+#include "Devices/SinglePwmLED.h"
 #include "Pins.hpp"
 #include "Periph/ADC.h"
+#include <esp_adc/adc_oneshot.h>
+
+#ifdef CTRL_TYPE_MISSIONCTRL
+#include "Devices/Encoders.h"
 #include "Devices/Display.h"
 #include "Periph/I2C.h"
 #include "Devices/AW9523.h"
 #include <esp_spiffs.h>
+#endif
 
+#ifdef CTRL_TYPE_MISSIONCTRL
 bool initSPIFFS(){
 	esp_vfs_spiffs_conf_t conf = {
 			.base_path = "/spiffs",
@@ -33,20 +38,18 @@ bool initSPIFFS(){
 
 	return true;
 }
+#endif
 
 void init(){
+#ifdef CTRL_TYPE_MISSIONCTRL
 	initSPIFFS();
 
-	auto pairPWM = new PWM(LED_PAIR, LEDC_CHANNEL_0);
-	auto panic1PWM = new PWM(LED_PANIC1, LEDC_CHANNEL_1);
-	auto panic2PWM = new PWM(LED_PANIC2, LEDC_CHANNEL_2);
-
-	auto pairLED = new SingleLEDController(*pairPWM); pairLED->begin();
-	auto panic1LED = new SingleLEDController(*panic1PWM); panic1LED->begin();
-	auto panic2LED = new SingleLEDController(*panic2PWM); panic2LED->begin();
+	auto pairLED = new SinglePwmLED(LED_PAIR, LEDC_CHANNEL_0);
+	auto panic1LED = new SinglePwmLED(LED_PANIC_L, LEDC_CHANNEL_1);
+	auto panic2LED = new SinglePwmLED(LED_PANIC_R, LEDC_CHANNEL_2);
 
 	for(auto& led : { pairLED, panic1LED, panic2LED }){
-		led->breathe(0, 255, 1000);
+		led->setValue(128);
 	}
 
 
@@ -73,10 +76,21 @@ void init(){
 	auto encoders = new Encoders();
 
 
-	auto adcSamples = [](ADC* adc, const char* name){
+	auto adc1 = new ADC(ADC_UNIT_1);
+	adc_oneshot_chan_cfg_t adcCfg = {
+			.atten = ADC_ATTEN_DB_11,
+			.bitwidth = ADC_BITWIDTH_12
+	};
+	adc1->config(ADC_CHANNEL_0, adcCfg);
+	adc1->config(ADC_CHANNEL_1, adcCfg);
+	adc1->config(ADC_CHANNEL_2, adcCfg);
+	adc1->config(ADC_CHANNEL_3, adcCfg);
+
+	auto adcSamples = [](ADC* adc, adc_channel_t chan, const char* name){
 		int* val = new int(0);
-		auto scanner = new ThreadedClosure([adc, name, val](){
-			int newVal = adc->sample();
+		auto scanner = new ThreadedClosure([adc, chan, name, val](){
+			int newVal = 0;
+			adc->read(chan, newVal);
 			if(newVal != *val){
 				printf("%s: %d\n", name, newVal);
 				*val = newVal;
@@ -86,15 +100,10 @@ void init(){
 		scanner->start();
 	};
 
-	auto adcQual = new ADC((gpio_num_t) PIN_QUAL, 0.1);
-	auto adcBatt = new ADC((gpio_num_t) PIN_BATT, 0.1);
-	auto adcJoyHor = new ADC((gpio_num_t) JOY_H, 0.05);
-	auto adcJoyVer = new ADC((gpio_num_t) JOY_V, 0.05);
-
-	//adcSamples(adcQual, "Quality");
-	//adcSamples(adcBatt, "Battery");
-	//adcSamples(adcJoyHor, "Joy-Horizontal");
-	//adcSamples(adcJoyVer, "Joy-Vertical");
+	//adcSamples(adc1, ADC_CHANNEL_0, "Quality");
+	//adcSamples(adc1, ADC_CHANNEL_1, "Battery");
+	//adcSamples(adc1, ADC_CHANNEL_2, "Joy-Horizontal");
+	//adcSamples(adc1, ADC_CHANNEL_3, "Joy-Vertical");
 
 
 	auto display = new Display();
@@ -121,6 +130,42 @@ void init(){
 		vTaskDelay(1000);
 	}, "Dimmer", 2048);
 	dimmer->start();
+
+#elifdef CTRL_TYPE_BASIC
+	// Basic hardware test: test LEDs and buttons
+	auto pairLED = new SinglePwmLED(LED_PAIR, LEDC_CHANNEL_0);
+	auto warnLED = new SinglePwmLED(LED_WARN, LEDC_CHANNEL_1);
+
+	for(auto& led : { pairLED, warnLED }){
+		led->setValue(128);
+	}
+
+	EventQueue* queue = new EventQueue(12);
+	Events::listen(Facility::Input, queue);
+	auto scanner = new ThreadedClosure([queue](){
+		Event evt;
+		if(!queue->get(evt, portMAX_DELAY)) return;
+
+		if(evt.facility == Facility::Input){
+			auto data = (Input::Data*) evt.data;
+			printf("Btn %s %s\n", Input::PinLabels.at(data->btn), data->action == Input::Data::Press ? "press" : "release");
+		}
+
+		free(evt.data);
+	}, "Scanner", 4 * 1024);
+	scanner->start();
+
+	auto input = new Input();
+
+	auto adc1 = new ADC(ADC_UNIT_1);
+	adc_oneshot_chan_cfg_t adcCfg = {
+			.atten = ADC_ATTEN_DB_11,
+			.bitwidth = ADC_BITWIDTH_12
+	};
+	adc1->config(ADC_CHANNEL_0, adcCfg);
+
+	printf("Basic HWTest running\n");
+#endif
 }
 
 extern "C" void app_main(void){

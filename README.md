@@ -1,35 +1,73 @@
 # Mission Control Firmware
 
-# Building
+## Building with PlatformIO
 
-To build the controller firmware, you'll need the ESP-IDF. You can find the getting
-started guide [here](https://docs.espressif.com/projects/esp-idf/en/latest/esp32/get-started/).
+This project uses [PlatformIO](https://platformio.org/) with the ESP-IDF framework.
 
-The production firmware is built using IDF
-version [5.1.1](https://github.com/espressif/esp-idf/releases/tag/v5.1.1).
+### Prerequisites
 
-In the root directory of the project:
+- PlatformIO Core (CLI) or PlatformIO IDE
+- Git submodules initialized: `git submodule update --init --recursive`
 
-**To build the firmware** run ```idf.py  build```
+### Build Commands
 
-**To upload the firmware to the device** run ```idf.py -p <PORT> flash```.
-Replace `<PORT>` with the port the controller is attached to, for ex. ```COM6``` or 
-```/dev/ttyACM0```.
+| Command | Description |
+|---------|-------------|
+| `pio run -e missionctrl` | Build MissionCtrl firmware (ESP32-S3) |
+| `pio run -e basic` | Build Basic controller firmware (ESP32-C3) |
+| `pio run -e missionctrl_hwtest` | Build MissionCtrl hardware test |
+| `pio run -e basic_hwtest` | Build Basic hardware test |
+| `pio test -e native` | Run unit tests on host machine |
 
+### Flash Commands
 
-# Restoring the stock firmware
+| Command | Description |
+|---------|-------------|
+| `pio run -e missionctrl -t upload` | Flash MissionCtrl firmware + SPIFFS |
+| `pio run -e basic -t upload` | Flash Basic firmware |
+| `pio run -e missionctrl -t uploadfs` | Flash only SPIFFS image |
 
-To restore the stock firmware, you can download the prebuilt binary on
-the [releases page](https://github.com/CircuitMess/Perse_Controller-Firmware/releases) of this repository
-and flash it manually using esptool:
+Replace the default port with `--upload-port <PORT>` if needed (e.g., `/dev/ttyACM0` or `COM6`).
+
+### Architecture
+
+The firmware uses a component-based architecture with conditional compilation:
+
+```
+components/
+├── MissionCtrl/    # ESP32-S3 specific: display, UI, encoders, joystick, camera feed
+├── BasicCtrl/      # ESP32-C3 specific: state machine, basic drive/pair states
+├── LovyanGFX/      # Display driver (MissionCtrl only)
+├── JPEGDEC/        # JPEG decoder for camera feed (MissionCtrl only)
+└── Perse-Common/   # Shared protocol definitions (both targets)
+main/               # Shared code: peripherals, services, utilities, common devices
+```
+
+Each PlatformIO environment uses `EXCLUDE_COMPONENTS` to include only the relevant components:
+- **missionctrl**: Includes MissionCtrl, LovyanGFX, JPEGDEC. Excludes BasicCtrl.
+- **basic**: Includes BasicCtrl. Excludes MissionCtrl, LovyanGFX, JPEGDEC.
+
+### Build Mode Selection
+
+The `_hwtest` environments compile `examples/HWTest.cpp` as the entry point instead of `main/main.cpp`, for production hardware validation via a test jig.
+
+## Legacy Build (ESP-IDF native)
+
+If you prefer to build directly with ESP-IDF (v5.1.1):
+
+```bash
+idf.py build
+idf.py -p <PORT> flash
+```
+
+## Restoring Stock Firmware
+
+Download the prebuilt binary from the [releases page](https://github.com/CircuitMess/Perse_Controller-Firmware/releases) and flash:
 
 ```shell
 esptool -c esp32s3 -b 921600 -p <PORT> write_flash 0 MissionControl-Firmware.bin
 ```
 
-Alternatively, you can also do so using [CircuitBlocks](https://code.circuitmess.com/) by
-logging in, clicking the "Restore Firmware" button in the top-right corner, and following the
-on-screen instructions. 
+Or use [CircuitBlocks](https://code.circuitmess.com/) and click "Restore Firmware".
 
-**Note:** This repository also contains code for the Basic controller version, but it's not 
-designed to be reprogrammable.
+**Note:** This repository also contains code for the Basic controller version, but it's not designed to be reprogrammable.

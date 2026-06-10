@@ -1,113 +1,60 @@
-#Target-specific sources (only used for that target)
-file(GLOB_RECURSE GIF_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/GIF/*.cpp")
-file(GLOB_RECURSE SCREENS_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/Screens/*.cpp")
-file(GLOB_RECURSE UI_SYSTEM_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/UISystem/*.cpp")
+# Main component: shared sources compiled for both MissionCtrl and Basic environments.
+# Target-specific sources live in components/MissionCtrl/ and components/BasicCtrl/.
 
-set(MISSION_CTRL_SOURCES
-        "${GIF_SOURCES}"
-        "${SCREENS_SOURCES}"
-        "${UI_SYSTEM_SOURCES}"
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/Devices/AW9523.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/Devices/Display.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/Devices/Backlight.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/Devices/Encoders.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/Devices/Joystick.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/Devices/SingleExpanderLED.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/Devices/Potentiometers.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/Periph/I2C.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/UDPListener.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/Feed.cpp"
-        CACHE INTERNAL "" FORCE
-)
-
-set(BASIC_CTRL_SOURCES
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/StateMachine.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/States/PairState.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/States/DriveState.cpp"
-        CACHE INTERNAL "" FORCE
-)
-
-#Common libs:
-file(GLOB_RECURSE COMMON_LIBS
-        "${CMAKE_CURRENT_SOURCE_DIR}/lib/glm/src/**.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/lib/glm/src/**.c"
-)
-
-
-set(COMMON_LIBS_INCL
-        "${CMAKE_CURRENT_SOURCE_DIR}/lib/glm/glm"
-        CACHE INTERNAL "" FORCE
-)
-
-
-#Common sources:
-set(COMMON_SOURCES
-        ""
-        CACHE INTERNAL "" FORCE
-)
-
+# Shared sources
 file(GLOB PERIPH_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/Periph/*.cpp")
-list(REMOVE_ITEM PERIPH_SOURCES ${MISSION_CTRL_SOURCES} ${BASIC_CTRL_SOURCES})
-list(APPEND COMMON_SOURCES ${PERIPH_SOURCES})
-
 file(GLOB SERVICES_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/*.cpp")
-list(REMOVE_ITEM SERVICES_SOURCES ${MISSION_CTRL_SOURCES} ${BASIC_CTRL_SOURCES})
-list(APPEND COMMON_SOURCES ${SERVICES_SOURCES})
-
 file(GLOB UTIL_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/Util/*.cpp")
-list(REMOVE_ITEM UTIL_SOURCES ${MISSION_CTRL_SOURCES} ${BASIC_CTRL_SOURCES})
-list(APPEND COMMON_SOURCES ${UTIL_SOURCES})
-
 file(GLOB DEVICE_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/Devices/*.cpp")
-list(REMOVE_ITEM DEVICE_SOURCES ${MISSION_CTRL_SOURCES} ${BASIC_CTRL_SOURCES})
-list(APPEND COMMON_SOURCES ${DEVICE_SOURCES})
-
 file(GLOB JIG_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/JigHWTest/*.cpp")
-list(REMOVE_ITEM JIG_SOURCES ${MISSION_CTRL_SOURCES} ${BASIC_CTRL_SOURCES})
-list(APPEND COMMON_SOURCES ${JIG_SOURCES})
 
-#Type-specific sources, libs
-if ("${CTRL_TYPE}" STREQUAL "MissionCtrl")
-    list(APPEND SOURCES ${MISSION_CTRL_SOURCES})
+set(SOURCES
+    ${PERIPH_SOURCES}
+    ${SERVICES_SOURCES}
+    ${UTIL_SOURCES}
+    ${DEVICE_SOURCES}
+    ${JIG_SOURCES}
+)
 
-    set(SPIFFS_PATH
-            "${CMAKE_CURRENT_SOURCE_DIR}/../spiffs_MissionCtrl"
-            CACHE INTERNAL "" FORCE
-    )
+# GLM library sources
+file(GLOB_RECURSE GLM_LIBS
+    "${CMAKE_CURRENT_SOURCE_DIR}/lib/glm/src/**.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/lib/glm/src/**.c"
+)
 
-    spiffs_create_partition_image(storage ${SPIFFS_PATH} FLASH_IN_PROJECT)
+# Entry point selection: production firmware vs hardware test
+if(CONFIG_CM_HARDWARE_TEST OR DEFINED ENV{HWTEST})
+    set(ENTRY "${CMAKE_CURRENT_SOURCE_DIR}/../examples/HWTest.cpp")
+else()
+    set(ENTRY "${CMAKE_CURRENT_SOURCE_DIR}/main.cpp")
+endif()
 
-elseif ("${CTRL_TYPE}" STREQUAL "Basic")
-    list(APPEND SOURCES ${BASIC_CTRL_SOURCES})
-endif ()
+# Check for HWTEST build flag passed via -DHWTEST
+if(DEFINED HWTEST)
+    set(ENTRY "${CMAKE_CURRENT_SOURCE_DIR}/../examples/HWTest.cpp")
+endif()
 
+# Component dependencies
+set(REQUIRES_LIST Perse-Common esp_adc driver esp_timer esp_event esp_netif esp_wifi efuse nvs_flash freertos spiffs)
 
-list(APPEND SOURCES ${COMMON_SOURCES})
-list(REMOVE_DUPLICATES SOURCES)
+# Include directories: always include shared dirs
+set(INCLUDE_DIRS_LIST "src" "src/Devices" "src/Periph" "src/Services" "src/Util" "src/JigHWTest" "lib/glm/glm")
 
-list(APPEND LIBS ${COMMON_LIBS})
-list(REMOVE_DUPLICATES LIBS)
-list(APPEND LIBS_INCL ${COMMON_LIBS_INCL})
-list(REMOVE_DUPLICATES LIBS_INCL)
+if(DEFINED HWTEST)
+    # HWTest.cpp needs access to MissionCtrl component headers and LovyanGFX on S3 builds
+    if(IDF_TARGET STREQUAL "esp32s3")
+        list(APPEND INCLUDE_DIRS_LIST
+            "${CMAKE_CURRENT_SOURCE_DIR}/../components/MissionCtrl/src"
+            "${CMAKE_CURRENT_SOURCE_DIR}/../components/MissionCtrl/src/Devices"
+            "${CMAKE_CURRENT_SOURCE_DIR}/../components/MissionCtrl/src/Periph"
+            "${CMAKE_CURRENT_SOURCE_DIR}/../components/MissionCtrl/src/Services"
+        )
+        list(APPEND REQUIRES_LIST LovyanGFX)
+    endif()
+endif()
 
-if (CONFIG_CM_BUILD_FIRMWARE)
-    set(ENTRY
-            "${CMAKE_CURRENT_SOURCE_DIR}/main.cpp"
-            CACHE INTERNAL "" FORCE
-    )
-
-elseif (CONFIG_CM_HARDWARE_TEST)
-    set(ENTRY
-            "${CMAKE_CURRENT_SOURCE_DIR}/../examples/HWTest.cpp"
-            CACHE INTERNAL "" FORCE
-    )
-endif ()
-
-idf_component_register(SRCS
-        ${ENTRY}
-        ${SOURCES}
-        ${LIBS}
-        INCLUDE_DIRS
-        "src"
-        ${LIBS_INCL}
+idf_component_register(
+    SRCS ${ENTRY} ${SOURCES} ${GLM_LIBS}
+    INCLUDE_DIRS ${INCLUDE_DIRS_LIST}
+    REQUIRES ${REQUIRES_LIST}
 )
