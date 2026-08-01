@@ -5,10 +5,6 @@
 #include "Threaded.h"
 #include "Events.h"
 
-#ifdef CTRL_TYPE_MISSIONCTRL
-#include "Devices/Joystick.h"
-#endif
-
 class InactivityService : public Threaded {
 public:
 	InactivityService();
@@ -17,16 +13,14 @@ protected:
 	void loop() override;
 
 private:
-	bool checkActions();
+	void processEvents();
+	void onInactive();
+	TickType_t calculateRemainingTicks() const;
 
 	uint32_t timer = 0;
 	EventQueue queue;
 	bool paired = false;
-
-#ifdef CTRL_TYPE_MISSIONCTRL
-	Joystick* joystick;
-	static constexpr float JoystickStep = 0.1; //step that joystick value needs to shift between readings, as to indicate a user input
-#endif
+	bool notifyRegistered = false;
 
 	static constexpr uint32_t UnpairedTimeout = 300000; //5 mins
 	static constexpr uint32_t PairedTimeout = 600000; //10 mins

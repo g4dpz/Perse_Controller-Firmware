@@ -1,9 +1,12 @@
 #include "Comm.h"
 #include <RoverStateUtil.h>
 #include "Util/Services.h"
+#include "Util/stdafx.h"
 
 Comm::Comm() : Threaded("Comm", 4 * 1024), tcp(*Services.get<TCPClient>(Service::TCP)), queue(10){
 	Events::listen(Facility::TCP, &queue);
+	lastHeartbeatSent = millis();
+	lastHeartbeatReceived = millis();
 	start();
 }
 
@@ -135,6 +138,20 @@ void Comm::sendPacket(const ControlPacket& packet){
 void Comm::loop(){
 	bool readOK = false;
 	if(tcp.isConnected()){
+		// Send heartbeat every HeartbeatIntervalMs
+		uint64_t now = millis();
+		if(now - lastHeartbeatSent >= HeartbeatIntervalMs){
+			ControlPacket hb{ CommType::Heartbeat, heartbeatSeq++ };
+			sendPacket(hb);
+			lastHeartbeatSent = now;
+		}
+
+		// Check heartbeat timeout
+		if(now - lastHeartbeatReceived >= HeartbeatTimeoutMs){
+			tcp.disconnect();
+			return;
+		}
+
 		ControlPacket packet{};
 		readOK = tcp.read(reinterpret_cast<uint8_t*>(&packet.type), sizeof(CommType));
 
@@ -147,6 +164,12 @@ void Comm::loop(){
 					Event e{ CommType::ModuleData, { .moduleData = moduleData }, 0 };
 					Events::post(Facility::Comm, e);
 				}
+			}else if(packet.type == CommType::Heartbeat){
+				// Read the data byte for the heartbeat response
+				readOK = tcp.read(reinterpret_cast<uint8_t*>(&packet.data), sizeof(ControlPacket::data));
+				if(readOK){
+					lastHeartbeatReceived = millis();
+				}
 			}else{
 				readOK = tcp.read(reinterpret_cast<uint8_t*>(&packet.data), sizeof(ControlPacket::data));
 				if(readOK){
@@ -158,6 +181,10 @@ void Comm::loop(){
 	}
 
 	if(!tcp.isConnected() || !readOK){
+		// Reset heartbeat state when disconnected so reconnection starts fresh
+		lastHeartbeatSent = millis();
+		lastHeartbeatReceived = millis();
+
 		::Event event{};
 		while(!queue.get(event, portMAX_DELAY));
 		Events::free(event);

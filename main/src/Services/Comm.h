@@ -57,6 +57,14 @@ private:
 	Event processPacket(const ControlPacket& packet);
 
 	EventQueue queue;
+
+	// Heartbeat state
+	uint64_t lastHeartbeatSent = 0;
+	uint64_t lastHeartbeatReceived = 0;
+	uint8_t heartbeatSeq = 0;
+
+	static constexpr uint32_t HeartbeatIntervalMs = 2000;  // Send every 2 seconds
+	static constexpr uint32_t HeartbeatTimeoutMs = 6000;   // 3 missed = disconnect
 };
 
 #endif //PERSE_MISSIONCTRL_COMM_H
