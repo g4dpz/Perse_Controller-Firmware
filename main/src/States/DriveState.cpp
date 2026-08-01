@@ -48,7 +48,7 @@ void DriveState::loop(){
 						stateMachine->transition<PairState>(false);
 					}
 
-					free(evt.data);
+					Events::free(evt);
 					return;
 				}
 			}
@@ -57,7 +57,7 @@ void DriveState::loop(){
 			processInput(*data);
 		}
 
-		free(evt.data);
+		Events::free(evt);
 	}
 
 	if(armMovement){

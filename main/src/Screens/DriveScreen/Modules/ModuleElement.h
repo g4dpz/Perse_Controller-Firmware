@@ -5,7 +5,7 @@
 #include "UISystem/ElementContainer.h"
 #include "CommData.h"
 #include "UISystem/LabelElement.h"
-#include "Util/Events.h"
+#include "Events.h"
 
 class ModuleElement : public Element, protected ElementContainer {
 public:

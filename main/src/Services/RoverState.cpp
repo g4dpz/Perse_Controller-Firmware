@@ -74,5 +74,5 @@ void RoverState::loop(){
 		Events::post(Facility::RoverState, e);
 	}
 
-	free(evt.data);
+	Events::free(evt);
 }

@@ -94,7 +94,7 @@ bool InactivityService::checkActions(){
 		default:
 			break;
 	}
-	free(e.data);
+	Events::free(e);
 
 
 	return action;

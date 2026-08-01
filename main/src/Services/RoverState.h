@@ -4,7 +4,7 @@
 #include <atomic>
 #include <CommData.h>
 #include "Threaded.h"
-#include "Util/Events.h"
+#include "Events.h"
 
 class RoverState : private Threaded {
 public:

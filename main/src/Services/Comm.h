@@ -3,7 +3,7 @@
 
 #include "TCPClient.h"
 #include "Threaded.h"
-#include "Util/Events.h"
+#include "Events.h"
 #include <CommData.h>
 
 class Comm : private Threaded {

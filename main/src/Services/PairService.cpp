@@ -40,7 +40,7 @@ void PairService::loop(){
 			processEvent(data);
 		}
 
-		free(event.data);
+		Events::free(event);
 	}
 
 	if(wifi.getState() == WiFiSTA::State::Connecting){

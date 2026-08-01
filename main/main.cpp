@@ -16,6 +16,7 @@
 #include "Util/Services.h"
 #include "Pins.hpp"
 #include "Util/stdafx.h"
+#include "Events.h"
 #include "JigHWTest/JigHWTest.h"
 #include "Util/HWVersion.h"
 
@@ -88,6 +89,8 @@ void preShutdown(){
 }
 
 void init(){
+	Events::init(64, 32);
+
 	if(JigHWTest::checkJig()){
 		printf("Jig\n");
 		auto test = new JigHWTest();

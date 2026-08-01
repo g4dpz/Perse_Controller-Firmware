@@ -1,5 +1,5 @@
 #include "Potentiometers.h"
-#include "Util/Events.h"
+#include "Events.h"
 #include "Pins.hpp"
 
 const std::map<Potentiometers::Potentiometer, gpio_num_t> Potentiometers::PinMappings = {

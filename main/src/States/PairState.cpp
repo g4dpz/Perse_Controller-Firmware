@@ -54,7 +54,7 @@ void PairState::loop(){
 
 			return;
 		}
-		free(evt.data);
+		Events::free(evt);
 	}
 }
 

@@ -87,12 +87,12 @@ void PairScreen::onLoop(){
 				if(data->level == Battery::Critical){
 					transition([](Sprite& canvas){ return std::make_unique<ShutdownScreen>(canvas); });
 					Events::unlisten(&evts);
-					free(evt.data);
+					Events::free(evt);
 					return;
 				}
 			}
 
-			free(evt.data);
+			Events::free(evt);
 		}
 	}
 

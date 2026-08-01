@@ -5,7 +5,7 @@
 #include "Periph/WiFiSTA.h"
 #include "TCPClient.h"
 #include "Threaded.h"
-#include "Util/Events.h"
+#include "Events.h"
 
 class PairService {
 public:

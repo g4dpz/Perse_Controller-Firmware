@@ -260,7 +260,7 @@ void DriveScreen::onLoop(){
 			if(evt.facility == Facility::TCP){
 				if(const auto data = (TCPClient::Event*) evt.data){
 					if(data->status == TCPClient::Event::Status::Disconnected){
-						free(evt.data);
+						Events::free(evt);
 						transition([](Sprite& canvas){ return std::make_unique<PairScreen>(canvas, true); });
 						return;
 					}
@@ -270,12 +270,12 @@ void DriveScreen::onLoop(){
 				auto data = (Battery::Event*) evt.data;
 				if(data->level == Battery::Critical){
 					shutdown();
-					free(evt.data);
+					Events::free(evt);
 					return;
 				}
 			}
 
-			free(evt.data);
+			Events::free(evt);
 		}
 	}
 
@@ -571,7 +571,7 @@ void DriveScreen::checkEvents(){
 			processPotentiometers(*data);
 		}
 
-		free(evt.data);
+		Events::free(evt);
 	}
 }
 

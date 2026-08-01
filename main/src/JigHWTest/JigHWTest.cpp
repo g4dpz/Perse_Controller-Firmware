@@ -10,7 +10,7 @@
 #ifdef CTRL_TYPE_BASIC
 #include <map>
 #include "Devices/Input.h"
-#include "Util/Events.h"
+#include "Events.h"
 #elifdef CTRL_TYPE_MISSIONCTRL
 #include "SPIFFSChecksum.hpp"
 #endif
@@ -349,7 +349,7 @@ bool JigHWTest::ButtonCheck(){
 				gpio_set_level((gpio_num_t) LED_PAIR, 0);
 			}
 
-			free(evt.data);
+			Events::free(evt);
 		}
 
 		bool allPressed = true;
