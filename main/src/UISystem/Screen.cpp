@@ -53,7 +53,7 @@ void Screen::draw(){
 }
 
 void Screen::transition(const ScreenCreateFunc& create){
-	auto ui = (UIThread*) Services.get(Service::UI);
+	auto ui = Services.get<UIThread>(Service::UI);
 	if(ui == nullptr) return;
 
 	ui->startScreen(create);

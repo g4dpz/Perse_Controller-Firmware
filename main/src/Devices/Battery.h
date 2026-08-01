@@ -2,7 +2,7 @@
 #define PERSE_ROVER_BATTERY_H
 
 #include "Periph/ADC.h"
-#include "Services/ADCReader.h"
+#include "ADCReader.h"
 #include "Threaded.h"
 #include "Hysteresis.h"
 #include <hal/gpio_types.h>

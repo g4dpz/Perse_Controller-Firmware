@@ -10,7 +10,7 @@ LEDModule::LEDModule(ElementContainer* parent, ModuleBus bus, ModuleType type) :
 	statusLabel.setStyle(style);
 	statusLabel.setPos(0, 9);
 
-	Input* input = (Input*) Services.get(Service::Input);
+	Input* input = Services.get<Input>(Service::Input);
 	if(input != nullptr && input->getState(Input::SwLight)){
 		statusLabel.setText("ON");
 	}else{

@@ -1,13 +1,13 @@
 #include "PairState.h"
 #include "Util/Services.h"
 #include "DriveState.h"
-#include "Services/LEDService.h"
+#include "LEDService.h"
 
 PairState::PairState(bool connectionError) : State(), evts(10){
 	Events::listen(Facility::Input, &evts);
 	Events::listen(Facility::Pair, &evts);
 
-	auto* led = (LEDService*) Services.get(Service::LED);
+	auto* led = Services.get<LEDService>(Service::LED);
 	if(led == nullptr){
 		return;
 	}
@@ -42,11 +42,11 @@ void PairState::loop(){
 			pair.reset();
 
 			if(success){
-				if(auto* stateMachine = (StateMachine*) Services.get(Service::StateMachine)){
+				if(auto* stateMachine = Services.get<StateMachine>(Service::StateMachine)){
 					stateMachine->transition<DriveState>();
 				}
 			}else{
-				if(auto* led = (LEDService*) Services.get(Service::LED)){
+				if(auto* led = Services.get<LEDService>(Service::LED)){
 					led->blink(LED::Pair, 4, 500);
 					led->blink(LED::Warning, 4, 500);
 				}
@@ -61,7 +61,7 @@ void PairState::loop(){
 void PairState::processInput(const Input::Data& evt){
 	if(evt.btn != Input::Pair) return;
 
-	auto* led = (LEDService*) Services.get(Service::LED);
+	auto* led = Services.get<LEDService>(Service::LED);
 
 	if(evt.action == Input::Data::Press && !pair){
 		pair = std::make_unique<PairService>();

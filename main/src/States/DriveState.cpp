@@ -1,16 +1,16 @@
 #include "DriveState.h"
 #include "Util/Services.h"
 #include "Util/stdafx.h"
-#include "Services/LEDService.h"
+#include "LEDService.h"
 #include "PairState.h"
 #include "Periph/WiFiSTA.h"
 #include "vec2.hpp"
 #include "geometric.hpp"
 #include "gtx/vector_angle.hpp"
 
-DriveState::DriveState() : comm(*((Comm*) Services.get(Service::Comm))), evts(12){
+DriveState::DriveState() : comm(*Services.get<Comm>(Service::Comm)), evts(12){
 
-	if(auto led = (LEDService*) Services.get(Service::LED)){
+	if(auto led = Services.get<LEDService>(Service::LED)){
 		led->breathe(LED::Pair);
 		led->on(LED::Navigation);
 	}
@@ -26,7 +26,7 @@ DriveState::DriveState() : comm(*((Comm*) Services.get(Service::Comm))), evts(12
 DriveState::~DriveState(){
 	Events::unlisten(&evts);
 
-	if(auto led = (LEDService*) Services.get(Service::LED)){
+	if(auto led = Services.get<LEDService>(Service::LED)){
 		led->off(LED::Navigation);
 		led->off(LED::SoundLight);
 		led->off(LED::ArmPinch);
@@ -39,12 +39,12 @@ void DriveState::loop(){
 		if(evt.facility == Facility::TCP){
 			if(const auto data = (TCPClient::Event*) evt.data){
 				if(data->status == TCPClient::Event::Status::Disconnected){
-					if(auto led = (LEDService*) Services.get(Service::LED)){
+					if(auto led = Services.get<LEDService>(Service::LED)){
 						led->blink(LED::Pair, 4, 500);
 						led->blink(LED::Warning, 4, 500);
 					}
 
-					if(auto stateMachine = (StateMachine*) Services.get(Service::StateMachine)){
+					if(auto stateMachine = Services.get<StateMachine>(Service::StateMachine)){
 						stateMachine->transition<PairState>(false);
 					}
 
@@ -67,7 +67,7 @@ void DriveState::loop(){
 		}
 	}
 
-	if(WiFiSTA* wifi = (WiFiSTA*) Services.get(Service::WiFi)){
+	if(WiFiSTA* wifi = Services.get<WiFiSTA>(Service::WiFi)){
 		const ConnectionStrength str = wifi->getConnectionStrength();
 
 		if(str != lastSentStr){
@@ -110,7 +110,7 @@ void DriveState::changeMode(DriveState::ControlMode nextMode){
 	}
 	controlMode = nextMode;
 
-	auto led = (LEDService*) Services.get(Service::LED);
+	auto led = Services.get<LEDService>(Service::LED);
 	if(!led) return;
 
 	led->off(LED::Navigation);
@@ -138,7 +138,7 @@ void DriveState::changeMode(DriveState::ControlMode nextMode){
 
 
 void DriveState::processArmInput(const Input::Data& evt){
-	auto input = (Input*) Services.get(Service::Input);
+	auto input = Services.get<Input>(Service::Input);
 	if(!input) return;
 
 	armDir = input->getState(Input::Up) * (int8_t) (1) + input->getState(Input::Down) * (int8_t) (-1);
@@ -175,7 +175,7 @@ void DriveState::processSoundInput(const Input::Data& evt){
 }
 
 void DriveState::sendDriveDir(){
-	auto input = (Input*) Services.get(Service::Input);
+	auto input = Services.get<Input>(Service::Input);
 	if(!input) return;
 
 	glm::vec2 dir{};

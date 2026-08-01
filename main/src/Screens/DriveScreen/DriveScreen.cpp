@@ -3,7 +3,7 @@
 #include "Screens/Pair/PairScreen.h"
 #include "Util/stdafx.h"
 #include "Util/Services.h"
-#include "Services/LEDService.h"
+#include "LEDService.h"
 #include "glm.hpp"
 #include "gtx/vector_angle.hpp"
 #include "Devices/Battery.h"
@@ -18,9 +18,9 @@
 #include "Modules/TempHumModule.h"
 #include "Modules/UnkownModule.h"
 
-DriveScreen::DriveScreen(Sprite& canvas) : Screen(canvas), comm(*((Comm*) Services.get(Service::Comm))), joy(*((Joystick*) Services.get(Service::Joystick))),
-										   dcEvts(6), evts(32), roverState(*(RoverState*) Services.get(Service::RoverState)){
-	if(const TCPClient* tcp = (TCPClient*) Services.get(Service::TCP)){
+DriveScreen::DriveScreen(Sprite& canvas) : Screen(canvas), comm(*Services.get<Comm>(Service::Comm)), joy(*Services.get<Joystick>(Service::Joystick)),
+										   dcEvts(6), evts(32), roverState(*Services.get<RoverState>(Service::RoverState)){
+	if(const TCPClient* tcp = Services.get<TCPClient>(Service::TCP)){
 		if(!tcp->isConnected()){
 			transition([](Sprite& canvas){ return std::make_unique<PairScreen>(canvas, true); });
 			return;
@@ -29,7 +29,7 @@ DriveScreen::DriveScreen(Sprite& canvas) : Screen(canvas), comm(*((Comm*) Servic
 
 	lastFrame.resize(160 * 120, 0);
 
-	if(LEDService* led = (LEDService*) Services.get(Service::LED)){
+	if(LEDService* led = Services.get<LEDService>(Service::LED)){
 		led->breathe(LED::Pair);
 		led->on(LED::CamCenter);
 	}
@@ -77,7 +77,7 @@ DriveScreen::DriveScreen(Sprite& canvas) : Screen(canvas), comm(*((Comm*) Servic
 	controllerBatteryLabel.setPos(-getWidth(), -getHeight());
 	controllerBatteryLabel.setStyle({ .color = TFT_WHITE, .datum = BR_DATUM, .shadingStyle={ TFT_BLACK, 1 }});
 
-	if(const Battery* battery = (Battery*) Services.get(Service::Battery)){
+	if(const Battery* battery = Services.get<Battery>(Service::Battery)){
 		controllerBatteryLabel.setText(std::to_string(battery->getPerc()));
 	}
 
@@ -123,7 +123,7 @@ DriveScreen::DriveScreen(Sprite& canvas) : Screen(canvas), comm(*((Comm*) Servic
 
 	joy.begin();
 
-	Input* input = (Input*) Services.get(Service::Input);
+	Input* input = Services.get<Input>(Service::Input);
 	if(input == nullptr){
 		return;
 	}
@@ -137,7 +137,7 @@ DriveScreen::~DriveScreen(){
 	Events::unlisten(&dcEvts);
 	Events::unlisten(&evts);
 
-	if(LEDService* led = (LEDService*) Services.get(Service::LED)){
+	if(LEDService* led = Services.get<LEDService>(Service::LED)){
 		led->off(LED::Pair);
 		led->off(LED::Arm);
 		led->off(LED::Light);
@@ -202,11 +202,11 @@ void DriveScreen::preDraw(){
 		}
 	}
 
-	if(const Battery* battery = (Battery*) Services.get(Service::Battery)){
+	if(const Battery* battery = Services.get<Battery>(Service::Battery)){
 		controllerBatteryLabel.setText(std::to_string(battery->getPerc()));
 	}
 
-	if(WiFiSTA* wifi = (WiFiSTA*) Services.get(Service::WiFi)){
+	if(WiFiSTA* wifi = Services.get<WiFiSTA>(Service::WiFi)){
 		const ConnectionStrength str = wifi->getConnectionStrength();
 
 		if(str != lastSentStr){
@@ -344,7 +344,7 @@ void DriveScreen::setCamPosValue(uint8_t pos){
 
 	camPos = pos;
 
-	LEDService* led = (LEDService*) Services.get(Service::LED);
+	LEDService* led = Services.get<LEDService>(Service::LED);
 	if(led == nullptr){
 		return;
 	}
@@ -518,12 +518,12 @@ void DriveScreen::buildUI(){
 }
 
 void DriveScreen::setupControl(){
-	auto input = (Input*) Services.get(Service::Input);
+	auto input = Services.get<Input>(Service::Input);
 	if(input == nullptr){
 		return;
 	}
 
-	LEDService* led = (LEDService*) Services.get(Service::LED);
+	LEDService* led = Services.get<LEDService>(Service::LED);
 
 	Events::listen(Facility::Input, &evts);
 	Events::listen(Facility::Encoders, &evts);
@@ -576,7 +576,7 @@ void DriveScreen::checkEvents(){
 }
 
 void DriveScreen::processInput(const Input::Data& evt){
-	LEDService* led = (LEDService*) Services.get(Service::LED);
+	LEDService* led = Services.get<LEDService>(Service::LED);
 
 	if(evt.btn == Input::Panic){
 		if(evt.action == Input::Data::Press){
@@ -646,7 +646,7 @@ void DriveScreen::processInput(const Input::Data& evt){
 }
 
 void DriveScreen::processEncoders(const Encoders::Data& evt){
-	LEDService* led = (LEDService*) Services.get(Service::LED);
+	LEDService* led = Services.get<LEDService>(Service::LED);
 
 	if((evt.enc == Encoders::Pinch || evt.enc == Encoders::Arm) && !armEnabled) return;
 
@@ -824,12 +824,12 @@ void DriveScreen::deleteModule(ModuleBus bus){
 }
 
 void DriveScreen::sendCurrentStates(){
-	Input* input = (Input*) Services.get(Service::Input);
+	Input* input = Services.get<Input>(Service::Input);
 	if(input == nullptr){
 		return;
 	}
 
-	LEDService* led = (LEDService*) Services.get(Service::LED);
+	LEDService* led = Services.get<LEDService>(Service::LED);
 
 	if(input->getState(Input::Button::SwLight)){
 		comm.sendHeadlights(HeadlightsMode::On);
@@ -845,7 +845,7 @@ void DriveScreen::sendCurrentStates(){
 		}
 	}
 
-	if(Potentiometers* potentiometers = (Potentiometers*) Services.get(Service::Potentiometers)){
+	if(Potentiometers* potentiometers = Services.get<Potentiometers>(Service::Potentiometers)){
 		const uint8_t value = std::clamp(100 - potentiometers->scanCurrentValue(Potentiometers::FeedQuality), 0, 100);
 		const uint8_t quality = map(value, 0, 100, 1, 30);
 		comm.sendFeedQuality(quality);
@@ -857,7 +857,7 @@ void DriveScreen::sendCurrentStates(){
 void DriveScreen::startHoldingPanic(){
 	panicHoldStart = millis();
 
-	auto led = (LEDService*) Services.get(Service::LED);
+	auto led = Services.get<LEDService>(Service::LED);
 	if(led != nullptr){
 		led->breathe(LED::PanicLeft, 2 * PanicHoldDuration);
 		led->breathe(LED::PanicRight, 2 * PanicHoldDuration);
@@ -890,7 +890,7 @@ void DriveScreen::stopHoldingPanic(){
 
 	if(isInPanicMode) return;
 
-	auto led = (LEDService*) Services.get(Service::LED);
+	auto led = Services.get<LEDService>(Service::LED);
 	if(led != nullptr){
 		led->off(LED::PanicLeft);
 		led->off(LED::PanicRight);
@@ -910,10 +910,10 @@ void DriveScreen::startPanic(){
 	panicHoldStart = 0;
 	scanningLabel.setPos(-getWidth(), -getHeight());
 
-	auto led = (LEDService*) Services.get(Service::LED);
-	if(led != nullptr){
-		led->blink(LED::PanicLeft, 0);
-		led->blink(LED::PanicRight, 0);
+	auto led2 = Services.get<LEDService>(Service::LED);
+	if(led2 != nullptr){
+		led2->blink(LED::PanicLeft, 0);
+		led2->blink(LED::PanicRight, 0);
 	}
 
 	panicText.setPos((int16_t) ((getWidth() - panicText.getWidth()) / 2.0), 38);
@@ -929,7 +929,7 @@ void DriveScreen::stopPanic(){
 	isInPanicMode = false;
 	panicHoldStart = 0;
 
-	auto led = (LEDService*) Services.get(Service::LED);
+	auto led = Services.get<LEDService>(Service::LED);
 	if(led != nullptr){
 		led->off(LED::PanicLeft);
 		led->off(LED::PanicRight);

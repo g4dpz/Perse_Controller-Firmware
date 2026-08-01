@@ -3,7 +3,7 @@
 #include "Util/stdafx.h"
 #include "Pins.hpp"
 
-Joystick::Joystick(ADC& adc) : Threaded("Joystick", 4 * 1024), settings(*(Settings*) Services.get(Service::Settings)),
+Joystick::Joystick(ADC& adc) : Threaded("Joystick", 4 * 1024), settings(*Services.get<Settings>(Service::Settings)),
 							   adcX(adc, (gpio_num_t) JOY_H), adcY(adc, (gpio_num_t) JOY_V),
 							   calibThread([this](){ calibLoop(); }, "JoyCalib", 2 * 1024){
 

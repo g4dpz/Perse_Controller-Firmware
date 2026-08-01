@@ -12,7 +12,6 @@ set(MISSION_CTRL_SOURCES
         "${CMAKE_CURRENT_SOURCE_DIR}/src/Devices/Backlight.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/Devices/Encoders.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/Devices/Joystick.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/Devices/SingleExpanderLED.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/Devices/Potentiometers.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/Periph/I2C.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/Services/UDPListener.cpp"

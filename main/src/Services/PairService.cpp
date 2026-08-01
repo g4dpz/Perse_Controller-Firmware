@@ -2,8 +2,8 @@
 #include "Util/Services.h"
 #include "Util/stdafx.h"
 
-PairService::PairService() : wifi(*(WiFiSTA*) Services.get(Service::WiFi)),
-							 tcp(*(TCPClient*) Services.get(Service::TCP)),
+PairService::PairService() : wifi(*Services.get<WiFiSTA>(Service::WiFi)),
+							 tcp(*Services.get<TCPClient>(Service::TCP)),
 							 thread([this](){ loop(); }, "PairService", 4 * 1024), queue(10){
 
 	Events::listen(Facility::WiFiSTA, &queue);

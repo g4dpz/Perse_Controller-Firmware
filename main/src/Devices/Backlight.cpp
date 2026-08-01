@@ -31,7 +31,7 @@ void Backlight::fadeIn(){
 	if(state) return;
 	state = true;
 
-	const auto settings = (Settings*) Services.get(Service::Settings);
+	const auto settings = Services.get<Settings>(Service::Settings);
 	if(settings == nullptr){
 		return;
 	}
@@ -52,7 +52,7 @@ void Backlight::fadeOut(){
 	if(!state) return;
 	state = false;
 
-	const auto settings = (Settings*) Services.get(Service::Settings);
+	const auto settings = Services.get<Settings>(Service::Settings);
 	if(settings == nullptr){
 		return;
 	}

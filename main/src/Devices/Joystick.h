@@ -3,7 +3,7 @@
 
 #include "Periph/ADC.h"
 #include "Services/Settings.h"
-#include "Services/ADCReader.h"
+#include "ADCReader.h"
 #include "Threaded.h"
 #include <vec2.hpp>
 #include <atomic>

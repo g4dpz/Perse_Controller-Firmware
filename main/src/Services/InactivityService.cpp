@@ -17,7 +17,7 @@ InactivityService::InactivityService() : Threaded("Inactivity", 2 * 1024), queue
 	Events::listen(Facility::TCP, &queue);
 
 #ifdef CTRL_TYPE_MISSIONCTRL
-	joystick = (Joystick*) Services.get(Service::Joystick);
+	joystick = Services.get<Joystick>(Service::Joystick);
 #endif
 
 	timer = millis();

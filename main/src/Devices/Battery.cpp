@@ -109,13 +109,13 @@ void Battery::sample(bool fresh/* = false*/) {
 	}
 
 	if(fresh){
-		if(Comm* comm = (Comm*) Services.get(Service::Comm)){
+		if(Comm* comm = Services.get<Comm>(Service::Comm)){
 			comm->sendControllerBatteryCritical(getLevel() == Critical);
 		}
 	}
 
 	if (getLevel() == Critical) {
-		if(Comm* comm = (Comm*) Services.get(Service::Comm)){
+		if(Comm* comm = Services.get<Comm>(Service::Comm)){
 			comm->sendControllerBatteryCritical(true);
 		}
 

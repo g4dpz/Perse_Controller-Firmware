@@ -44,7 +44,7 @@ PairScreen::PairScreen(Sprite& canvas, bool disconnectOccurred) : Screen(canvas)
 	buttonAnim.stop();
 	buttonAnim.reset();
 
-	Input* input = (Input*) Services.get(Service::Input);
+	Input* input = Services.get<Input>(Service::Input);
 	if(input == nullptr){
 		return;
 	}

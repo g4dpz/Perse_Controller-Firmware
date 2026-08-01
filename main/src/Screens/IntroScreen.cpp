@@ -6,7 +6,7 @@
 #include "Screens/Pair/PairScreen.h"
 #include "Devices/Battery.h"
 #include "Screens/Pair/ShutdownScreen.h"
-#include "Services/LEDService.h"
+#include "LEDService.h"
 
 const std::vector<std::tuple<std::string, uint16_t, uint16_t>> IntroScreen::imageInfos = {
 		{ "/spiffs/intro/logo-cm.raw",    91,  91 },
@@ -22,7 +22,7 @@ std::unique_ptr<Screen> IntroScreen::createScreen(Sprite& canvas){
 }
 
 IntroScreen::IntroScreen(Sprite& canvas) : Screen(canvas), lastLoopTime(micros()){
-	if(LEDService* led = (LEDService*) Services.get(Service::LED)){
+	if(LEDService* led = Services.get<LEDService>(Service::LED)){
 		static constexpr const uint8_t BlinkCount = 6;
 		static constexpr const uint8_t WindupCount = BlinkCount / 2;
 
@@ -77,7 +77,7 @@ void IntroScreen::onLoop(){
 	}
 
 	if(!movingImages.empty() && movingImages.back() != nullptr && movingImages.back()->getY() <= (getHeight() - movingImages.back()->getHeight()) / 2){
-		Battery* battery = (Battery*) Services.get(Service::Battery);
+		Battery* battery = Services.get<Battery>(Service::Battery);
 		if(battery->getLevel() == Battery::Critical){
 			transition([](Sprite& canvas){ return std::make_unique<ShutdownScreen>(canvas); });
 			return;

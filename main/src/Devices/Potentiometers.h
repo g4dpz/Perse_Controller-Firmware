@@ -4,7 +4,7 @@
 #include <map>
 #include <glm.hpp>
 #include "Threaded.h"
-#include "Services/ADCReader.h"
+#include "ADCReader.h"
 
 class Potentiometers : SleepyThreaded {
 public:

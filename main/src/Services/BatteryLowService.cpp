@@ -9,8 +9,8 @@ BatteryLowService::BatteryLowService() : Threaded("BattLowService", 2 * 1024), q
 	Events::listen(Facility::Battery, &queue);
 	Events::listen(Facility::RoverState, &queue);
 
-	if(LEDService* led = (LEDService*) Services.get(Service::LED)){
-		if(const Battery* battery = (Battery*) Services.get(Service::Battery)){
+	if(LEDService* led = Services.get<LEDService>(Service::LED)){
+		if(const Battery* battery = Services.get<Battery>(Service::Battery)){
 			const Battery::Level level = battery->getLevel();
 
 			if(level == Battery::Low){
@@ -44,13 +44,13 @@ void BatteryLowService::loop(){
 		if(data->type == RoverState::StateType::BatteryPercent){
 			if(data->batteryPercent < CriticalPercent){
 				if(warningState != WarningLEDState::Critical){
-					auto led = (LEDService*) Services.get(Service::LED);
+					auto led = Services.get<LEDService>(Service::LED);
 					led->blink(LED::Warning, 0, CriticalBlinkPeriod);
 					warningState = WarningLEDState::Critical;
 				}
 			}else if(data->batteryPercent < LowPercent){
 				if(warningState != WarningLEDState::Low){
-					auto led = (LEDService*) Services.get(Service::LED);
+					auto led = Services.get<LEDService>(Service::LED);
 					led->breathe(LED::Warning);
 					warningState = WarningLEDState::Low;
 				}
@@ -60,10 +60,10 @@ void BatteryLowService::loop(){
 		auto* data = (Battery::Event*) event.data;
 		if(data->action == Battery::Event::LevelChange){
 			if(data->level == Battery::Low){
-				auto led = (LEDService*) Services.get(Service::LED);
+				auto led = Services.get<LEDService>(Service::LED);
 				led->breathe(LED::Power);
 			}else if(data->level == Battery::VeryLow){
-				auto led = (LEDService*) Services.get(Service::LED);
+				auto led = Services.get<LEDService>(Service::LED);
 				led->blink(LED::Power, 0, CriticalBlinkPeriod);
 			}
 		}

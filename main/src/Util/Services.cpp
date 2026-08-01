@@ -1,12 +1,3 @@
-#include "Services.h"
+#include "ServiceLocator.h"
 
 ServiceLocator Services;
-
-void ServiceLocator::set(Service service, void* ptr){
-	services[service] = ptr;
-}
-
-void* ServiceLocator::get(Service service){
-	if(!services.count(service)) return nullptr;
-	return services[service];
-}
