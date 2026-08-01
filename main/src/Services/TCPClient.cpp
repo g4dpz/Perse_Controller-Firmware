@@ -47,7 +47,9 @@ bool TCPClient::connect(){
 	}
 
 	Event event{ Event::Status::Connected };
-	Events::post(Facility::TCP, event);
+	if(!Events::post(Facility::TCP, event)){
+		ESP_LOGW(TAG, "Event pool exhausted, TCP connected event dropped");
+	}
 
 	ESP_LOGI(TAG, "Connection established");
 
@@ -68,7 +70,9 @@ void TCPClient::disconnect(){
 	}
 
 	Event event{ Event::Status::Disconnected };
-	Events::post(Facility::TCP, event);
+	if(!Events::post(Facility::TCP, event)){
+		ESP_LOGW(TAG, "Event pool exhausted, TCP disconnected event dropped");
+	}
 }
 
 bool TCPClient::read(uint8_t* buf, size_t count){

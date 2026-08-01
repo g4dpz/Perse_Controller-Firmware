@@ -71,7 +71,8 @@ void Feed::decodeLoop(){
 	rxBuf.skip(sizeof(FrameHeader));
 	size_t size;
 	rxBuf.read(reinterpret_cast<uint8_t*>(&size), sizeof(size_t));
-	rxBuf.skip(sizeof(size_t));
+	rxBuf.skip(sizeof(size_t)); // skip shifted size
+	rxBuf.skip(1); // skip CRC8 byte
 
 	size_t available = rxBuf.readAvailable();
 	auto frame = DriveInfo::deserialize(rxBuf, size);
@@ -199,13 +200,23 @@ bool Feed::findFrame(){
 		}
 	}
 
-	// Abort if rest of frame is missing
-	if(rxBuf.readAvailable() < frameSize + sizeof(FrameHeader) + sizeof(FrameTrailer) + sizeof(size_t) * 2){
+	// Read and validate CRC8 byte
+	const uint8_t* crcByte = rxBuf.peek<uint8_t>(sizeof(FrameHeader) + sizeof(size_t) * 2);
+	if(crcByte == nullptr) return false;
+	uint8_t expectedCrc = crc8(frameSizeRaw, sizeof(size_t));
+	if(*crcByte != expectedCrc){
+		ESP_LOGD(tag, "Frame CRC8 mismatch");
+		rxBuf.skip(sizeof(FrameHeader));
 		return false;
 	}
 
-	// Search for frame trailer
-	size_t endOffset = frameSize + sizeof(FrameHeader) + sizeof(size_t) * 2;
+	// Abort if rest of frame is missing (account for +1 CRC8 byte)
+	if(rxBuf.readAvailable() < frameSize + sizeof(FrameHeader) + sizeof(FrameTrailer) + sizeof(size_t) * 2 + 1){
+		return false;
+	}
+
+	// Search for frame trailer (account for +1 CRC8 byte)
+	size_t endOffset = frameSize + sizeof(FrameHeader) + sizeof(size_t) * 2 + 1;
 	for(bytesMatched = 0; bytesMatched < sizeof(FrameTrailer); bytesMatched++){
 		uint8_t byte = *rxBuf.peek<uint8_t>(endOffset + bytesMatched);
 		if(byte != FrameTrailer[bytesMatched]) break;

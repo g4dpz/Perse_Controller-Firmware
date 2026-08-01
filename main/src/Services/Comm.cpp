@@ -1,4 +1,5 @@
 #include "Comm.h"
+#include <esp_log.h>
 #include <RoverStateUtil.h>
 #include "Util/Services.h"
 #include "Util/stdafx.h"
@@ -162,7 +163,9 @@ void Comm::loop(){
 				readOK = tcp.read(reinterpret_cast<uint8_t*>(&moduleData), sizeof(ModuleData));
 				if(readOK){
 					Event e{ CommType::ModuleData, { .moduleData = moduleData }, 0 };
-					Events::post(Facility::Comm, e);
+					if(!Events::post(Facility::Comm, e)){
+						ESP_LOGW("Comm", "Event pool exhausted, comm event dropped");
+					}
 				}
 			}else if(packet.type == CommType::Heartbeat){
 				// Read the data byte for the heartbeat response
@@ -174,7 +177,9 @@ void Comm::loop(){
 				readOK = tcp.read(reinterpret_cast<uint8_t*>(&packet.data), sizeof(ControlPacket::data));
 				if(readOK){
 					Event e = processPacket(packet);
-					Events::post(Facility::Comm, e);
+					if(!Events::post(Facility::Comm, e)){
+						ESP_LOGW("Comm", "Event pool exhausted, comm event dropped");
+					}
 				}
 			}
 		}

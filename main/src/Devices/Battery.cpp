@@ -1,6 +1,7 @@
 #include "Battery.h"
 #include <cmath>
 #include <utility>
+#include <esp_log.h>
 #include "Pins.hpp"
 #include "Events.h"
 #include "Util/stdafx.h"
@@ -105,7 +106,9 @@ void Battery::sample(bool fresh/* = false*/) {
 	}
 
 	if (oldLevel != getLevel() || fresh) {
-		Events::post(Facility::Battery, Battery::Event{.action = Event::LevelChange, .level = getLevel()});
+		if(!Events::post(Facility::Battery, Battery::Event{.action = Event::LevelChange, .level = getLevel()})){
+			ESP_LOGW("Battery", "Event pool exhausted, battery level event dropped");
+		}
 	}
 
 	if(fresh){
