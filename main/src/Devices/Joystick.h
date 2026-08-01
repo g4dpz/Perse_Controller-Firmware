@@ -4,7 +4,7 @@
 #include "Periph/ADC.h"
 #include "Services/Settings.h"
 #include "Services/ADCReader.h"
-#include "Util/Threaded.h"
+#include "Threaded.h"
 #include <vec2.hpp>
 #include <atomic>
 #include <mutex>

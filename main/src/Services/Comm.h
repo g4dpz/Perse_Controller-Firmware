@@ -2,7 +2,7 @@
 #define PERSE_MISSIONCTRL_COMM_H
 
 #include "TCPClient.h"
-#include "Util/Threaded.h"
+#include "Threaded.h"
 #include "Util/Events.h"
 #include <CommData.h>
 

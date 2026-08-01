@@ -3,7 +3,7 @@
 
 #include <map>
 #include <glm.hpp>
-#include "Util/Threaded.h"
+#include "Threaded.h"
 #include "Services/ADCReader.h"
 
 class Potentiometers : SleepyThreaded {

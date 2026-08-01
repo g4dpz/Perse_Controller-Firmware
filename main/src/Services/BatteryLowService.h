@@ -1,7 +1,7 @@
 #ifndef PERSE_CTRL_BATTERYLOWSERVICE_H
 #define PERSE_CTRL_BATTERYLOWSERVICE_H
 
-#include "Util/Threaded.h"
+#include "Threaded.h"
 #include "Util/Events.h"
 
 class BatteryLowService : private Threaded {

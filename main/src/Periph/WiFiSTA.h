@@ -6,8 +6,8 @@
 #include <semaphore>
 #include <esp_wifi_types.h>
 #include <CommData.h>
-#include "Util/Threaded.h"
-#include "Util/Hysteresis.h"
+#include "Threaded.h"
+#include "Hysteresis.h"
 #include <string>
 
 class WiFiSTA {

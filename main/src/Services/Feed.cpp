@@ -34,18 +34,18 @@ bool Feed::nextFrame(std::function<void(const DriveInfo& info, const Color* img)
 	std::unique_lock lock(readyFrameMut);
 	if(readyFrame.imgIndex == -1) return false;
 
-	volatile int frameIndex = readyFrame.imgIndex;
+	int frameIndex = readyFrame.imgIndex;
 	if(frameIndex == -1) return false;
 
-	volatile const DriveInfo info = readyFrame.info;
-	volatile const Color* img = frameImgs[frameIndex].data();
+	const DriveInfo info = readyFrame.info;
+	const Color* img = frameImgs[frameIndex].data();
 
 	readyFrame.imgIndex = -1;
 	lock.unlock();
 
-	cb((const DriveInfo&) info, (const Color*) img);
+	cb(info, img);
 
-	freeImgs[frameIndex] = true;
+	freeImgs[frameIndex].store(true, std::memory_order_relaxed);
 
 	return true;
 }
@@ -89,14 +89,14 @@ void Feed::decodeLoop(){
 
 	int freeImg = -1;
 	for(int i = 0; i < 3; i++){
-		if(freeImgs[i]){
+		if(freeImgs[i].load(std::memory_order_relaxed)){
 			freeImg = i;
 			break;
 		}
 	}
 	if(freeImg == -1) return;
 
-	freeImgs[freeImg] = false;
+	freeImgs[freeImg].store(false, std::memory_order_relaxed);
 	auto imgBuf = frameImgs[freeImg].data();
 
 	jpeg.openRAM((uint8_t*) (frame->frame.data), frame->frame.size, [](JPEGDRAW* data) -> int{
@@ -113,7 +113,7 @@ void Feed::decodeLoop(){
 
 	if(jpeg.decode(0, 0, 0) == 0){
 		ESP_LOGE(tag, "decode error: %d", jpeg.getLastError());
-		freeImgs[freeImg] = true;
+		freeImgs[freeImg].store(true, std::memory_order_relaxed);
 		return;
 	}
 

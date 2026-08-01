@@ -1,7 +1,7 @@
 #ifndef CLOCKSTAR_FIRMWARE_INPUT_H
 #define CLOCKSTAR_FIRMWARE_INPUT_H
 
-#include "Util/Threaded.h"
+#include "Threaded.h"
 #include <unordered_map>
 #include <freertos/task.h>
 #include <freertos/queue.h>

@@ -3,6 +3,7 @@
 
 #include <cstdint>
 #include <cstddef>
+#include <mutex>
 
 class TCPClient {
 public:
@@ -25,6 +26,7 @@ public:
 
 private:
 	int sock = -1;
+	std::mutex fdMut;
 
 };
 

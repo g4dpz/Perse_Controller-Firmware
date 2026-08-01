@@ -2,7 +2,7 @@
 #define PERSE_MISSIONCTRL_INACTIVITYSERVICE_H
 
 #include <atomic>
-#include "Util/Threaded.h"
+#include "Threaded.h"
 #include "Util/Events.h"
 
 #ifdef CTRL_TYPE_MISSIONCTRL

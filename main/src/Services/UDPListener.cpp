@@ -1,6 +1,7 @@
 #include "UDPListener.h"
 #include <lwip/sockets.h>
 #include <esp_log.h>
+#include <sys/select.h>
 
 static const char* TAG = "UDPListener";
 
@@ -36,6 +37,13 @@ int UDPListener::read(uint8_t* buf, size_t count){
 	}
 
 	if(count == 0 || buf == nullptr) return 0;
+
+	fd_set readfds;
+	FD_ZERO(&readfds);
+	FD_SET(sock, &readfds);
+	timeval tv = { .tv_sec = 0, .tv_usec = 100000 }; // 100ms
+	int sel = select(sock + 1, &readfds, nullptr, nullptr, &tv);
+	if(sel <= 0) return 0;
 
 	int bytes = ::recv(sock, buf, count, 0);
 

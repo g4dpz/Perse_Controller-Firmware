@@ -1,7 +1,7 @@
 #ifndef PERSE_MISSIONCTRL_UITHREAD_H
 #define PERSE_MISSIONCTRL_UITHREAD_H
 
-#include "Util/Threaded.h"
+#include "Threaded.h"
 #include "Devices/Display.h"
 
 class Screen;

@@ -3,7 +3,7 @@
 
 #include "UDPListener.h"
 #include "DriveInfo.h"
-#include "Util/Threaded.h"
+#include "Threaded.h"
 #include <JPEGDEC.h>
 #include <semaphore>
 #include <atomic>
@@ -37,7 +37,7 @@ private:
 	void decodeLoop();
 	bool findFrame();
 
-	bool freeImgs[3] = { true, true, true };
+	std::atomic<bool> freeImgs[3] = { true, true, true };
 	std::vector<Color> frameImgs[3];
 
 	std::mutex readyFrameMut;

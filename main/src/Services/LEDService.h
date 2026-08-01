@@ -7,8 +7,8 @@
 #include <driver/ledc.h>
 #include <memory>
 #include <mutex>
-#include "Util/Threaded.h"
-#include "Util/Queue.h"
+#include "Threaded.h"
+#include "Queue.h"
 
 #ifdef CTRL_TYPE_MISSIONCTRL
 #include "Devices/AW9523.h"
